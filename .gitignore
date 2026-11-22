@@ -1,0 +1,18 @@
+# WhatsApp session + message store (personal data - never commit)
+whatsapp-bridge/store/
+*.db
+
+# Build output
+*.exe
+*.exe.bak-*
+whatsapp-bridge/whatsapp-bridge
+
+# Python
+__pycache__/
+.venv/
+*.pyc
+
+# Logs / OS
+*.log
+.DS_Store
+Thumbs.db
