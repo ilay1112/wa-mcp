@@ -10,9 +10,9 @@ package main
 // this endpoint -- and /api/health -- are reachable for the whole
 // "waiting for scan" window, not just once a device is already connected.
 //
-// The QR image is rendered server-side with rsc.io/qr (already an indirect
-// dependency of this module via github.com/mdp/qrterminal, which uses it
-// internally to build the ASCII/Unicode block console rendering) rather
+// The QR image is rendered server-side with rsc.io/qr (also used for the
+// console QR in qr_terminal.go, which replaced github.com/mdp/qrterminal
+// because its v1.0.1 module has no license file) rather
 // than shipping a second, hand-written QR encoder to the browser. Reusing
 // an already-vetted encoder here is far lower risk than hand-rolling/
 // vendoring a JS QR generator from scratch -- a subtly wrong encoding would

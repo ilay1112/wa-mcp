@@ -21,7 +21,6 @@ import (
 	"time"
 
 	_ "github.com/mattn/go-sqlite3"
-	"github.com/mdp/qrterminal"
 
 	"bytes"
 
@@ -2671,7 +2670,9 @@ func main() {
 					pairingState.setQRCode(evt.Code)
 					if !qrCodeShown {
 						fmt.Println("\nScan this QR code with your WhatsApp app:")
-						qrterminal.GenerateHalfBlock(evt.Code, qrterminal.L, os.Stdout)
+						if err := printTerminalQR(os.Stdout, evt.Code); err != nil {
+							logger.Warnf("Failed to render QR code in terminal: %v", err)
+						}
 						fmt.Println("\nWaiting for QR code scan...")
 						qrCodeShown = true
 					}

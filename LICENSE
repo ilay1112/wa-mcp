@@ -5,6 +5,12 @@ Original work Copyright (c) 2025 Luke Harries
 Modifications Copyright (c) 2026 Very Good Plugins
 Calendar skills, installer and bridge additions Copyright (c) 2026 ilay1112
 
+This MIT License covers the source code in this repository. It does not cover
+third-party dependencies, which keep their own licenses. In particular, the
+compiled whatsapp-bridge executable links go.mau.fi/libsignal (GPL-3.0) and
+whatsmeow (MPL-2.0), so a built bridge binary is distributed under GPL-3.0.
+See THIRD_PARTY_NOTICES.md and the licenses/ folder.
+
 MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

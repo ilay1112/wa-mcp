@@ -192,6 +192,6 @@ Scans are incremental: each one reads messages since the previous scan (with a 3
 
 Built on [verygoodplugins/whatsapp-mcp](https://github.com/verygoodplugins/whatsapp-mcp), a maintained fork of [lharries/whatsapp-mcp](https://github.com/lharries/whatsapp-mcp), using [whatsmeow](https://github.com/tulir/whatsmeow). This repo adds the calendar skills, the installer, and bridge endpoints for pairing status / QR and group size.
 
-MIT — see [LICENSE](LICENSE).
+The source code in this repo is MIT — see [LICENSE](LICENSE). Dependencies keep their own licenses. The compiled bridge links [go.mau.fi/libsignal](https://github.com/tulir/libsignal) (GPL-3.0), so a **built `whatsapp-bridge` binary is GPL-3.0**: anyone who shares a built binary must also provide its source. Every dependency and its license is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-This project is not affiliated with WhatsApp or Meta. Using unofficial clients may violate WhatsApp's Terms of Service; use at your own risk.
+WhatsApp is a trademark of WhatsApp LLC / Meta. This project is not affiliated with, endorsed by, or sponsored by WhatsApp or Meta. The bridge is an unofficial WhatsApp Web client; using it may violate the [WhatsApp Terms of Service](https://www.whatsapp.com/legal/terms-of-service), and WhatsApp may suspend accounts that use unofficial clients. Use at your own risk.
