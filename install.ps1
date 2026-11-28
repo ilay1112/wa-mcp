@@ -1,18 +1,20 @@
 <#
 .SYNOPSIS
-    Installs the WhatsApp -> Google Calendar skills for the Claude app (Claude Code).
+    Installs the WA -> Google Calendar skills for the Claude app (Claude Code).
 
 .DESCRIPTION
     1. Installs missing dependencies with winget: Go, MSYS2 + mingw gcc (CGO for go-sqlite3),
        Python 3.12. With -WithTranscription also uv + FFmpeg (local Whisper voice notes).
-    2. Builds the WhatsApp bridge (whatsapp-bridge.exe) from this repo, unless it already exists
+    2. Builds the bridge (wa-bridge.exe) from this repo, unless it already exists
        (use -Rebuild to force).
-    3. Copies the runtime helper to  %USERPROFILE%\.claude\whatsapp-calendar\  (keeps your
+    3. Copies the runtime helper to  %USERPROFILE%\.claude\wa-calendar\  (keeps your
        existing config.json / state.json) and the skills to  %USERPROFILE%\.claude\skills\.
-    4. Adds a hidden "WhatsApp Bridge" shortcut to your Startup folder so the bridge runs at login
+    4. Adds a hidden "WA Bridge" shortcut to your Startup folder so the bridge runs at login
        (skip with -NoAutostart), then starts the bridge.
 
     Safe to re-run: it upgrades skills/helper in place and never touches your pairing session.
+    Installs made before the rename to "wa" (whatsapp-* skills, ~/.claude/whatsapp-calendar,
+    whatsapp-bridge.exe, "WhatsApp Bridge" shortcut) are migrated automatically.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -29,15 +31,21 @@ param(
 
 $ErrorActionPreference = "Stop"
 $PkgDir    = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
-# Standalone repo: whatsapp-bridge/ sits next to this script. Embedded in a whatsapp-mcp
-# checkout (claude-skill/ subfolder): it sits one level up.
-if (-not $RepoDir) {
-    $RepoDir = if (Test-Path (Join-Path $PkgDir "whatsapp-bridge\main.go")) { $PkgDir } else { Split-Path -Parent $PkgDir }
+# Standalone repo: wa-bridge/ sits next to this script. Embedded in an older checkout
+# (claude-skill/ subfolder next to whatsapp-bridge/): it sits one level up.
+function First-Existing($base, [string[]]$names) {
+    foreach ($n in $names) { $p = Join-Path $base $n; if (Test-Path $p) { return $p } }
+    return (Join-Path $base $names[0])
 }
-$BridgeDir = Join-Path $RepoDir "whatsapp-bridge"
-$ServerDir = Join-Path $RepoDir "whatsapp-mcp-server"
+if (-not $RepoDir) {
+    $RepoDir = if ((Test-Path (Join-Path $PkgDir "wa-bridge\main.go")) -or (Test-Path (Join-Path $PkgDir "whatsapp-bridge\main.go"))) { $PkgDir } else { Split-Path -Parent $PkgDir }
+}
+$BridgeDir = First-Existing $RepoDir @("wa-bridge", "whatsapp-bridge")
+$ServerDir = First-Existing $RepoDir @("wa-mcp-server", "whatsapp-mcp-server")
 $ClaudeDir = Join-Path $env:USERPROFILE ".claude"
-$HomeDir   = Join-Path $ClaudeDir "whatsapp-calendar"
+$HomeDir   = Join-Path $ClaudeDir "wa-calendar"
+$OldHomeDir = Join-Path $ClaudeDir "whatsapp-calendar"
+$ExeNames  = @("wa-bridge", "whatsapp-bridge")
 $SkillsDir = Join-Path $ClaudeDir "skills"
 $GccDir    = "C:\msys64\ucrt64\bin"
 
@@ -57,13 +65,50 @@ function Winget-Install($id, $label) {
 }
 
 if (-not (Test-Path (Join-Path $BridgeDir "main.go"))) {
-    throw "Bridge source not found at $BridgeDir. Pass -RepoDir <path to whatsapp-mcp repo>."
+    throw "Bridge source not found at $BridgeDir. Pass -RepoDir <path to the wa-mcp repo>."
+}
+
+# ------------------------------------------------------------------ 0. migrate pre-rename install
+# After `git pull` the tracked files move to wa-bridge\, but the untracked store\ (WhatsApp
+# link + messages) and the built exe stay behind in whatsapp-bridge\. Bring them along.
+$leftover = Join-Path $RepoDir "whatsapp-bridge"
+if ((Split-Path -Leaf $BridgeDir) -ne "wa-bridge" -or -not (Test-Path $leftover)) { $leftover = $null }
+$oldExe = Join-Path $BridgeDir "whatsapp-bridge.exe"
+$newExe = Join-Path $BridgeDir "wa-bridge.exe"
+$needMigrate = ((Test-Path $OldHomeDir) -and -not (Test-Path $HomeDir)) -or
+               ((Test-Path $oldExe) -and -not (Test-Path $newExe)) -or [bool]$leftover
+if ($needMigrate) {
+    Step "Migrating the previous install to the new 'wa' names"
+    Get-Process $ExeNames -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep -Seconds 1
+    if ($leftover) {
+        $oldStore = Join-Path $leftover "store"
+        $newStore = Join-Path $BridgeDir "store"
+        if ((Test-Path $oldStore) -and -not (Test-Path $newStore)) {
+            Move-Item $oldStore $newStore
+            Ok "WhatsApp link and messages moved to $newStore"
+        } elseif (Test-Path $oldStore) {
+            Warn "both $oldStore and $newStore exist - kept both; the bridge uses $newStore"
+        }
+        $leftExe = Join-Path $leftover "whatsapp-bridge.exe"
+        if ((Test-Path $leftExe) -and -not (Test-Path $newExe)) { Move-Item $leftExe $newExe; Ok "bridge binary moved to $newExe" }
+        if (-not (Get-ChildItem $leftover -Force)) { Remove-Item $leftover -Force }
+        else { Warn "left $leftover in place (it still has old backups or other files); delete it once you've checked it" }
+    }
+    if ((Test-Path $OldHomeDir) -and -not (Test-Path $HomeDir)) {
+        Move-Item $OldHomeDir $HomeDir
+        Ok "settings, block list and tracked events moved to $HomeDir"
+    }
+    if ((Test-Path $oldExe) -and -not (Test-Path $newExe)) {
+        Move-Item $oldExe $newExe
+        Ok "bridge binary renamed to wa-bridge.exe"
+    }
 }
 
 # ------------------------------------------------------------------ 1. dependencies
 if (-not $SkipDeps) {
     Step "Checking dependencies"
-    $exe = Join-Path $BridgeDir "whatsapp-bridge.exe"
+    $exe = Join-Path $BridgeDir "wa-bridge.exe"
     $needBuild = $Rebuild -or -not (Test-Path $exe)
 
     if ($needBuild) {
@@ -87,10 +132,10 @@ if (-not $SkipDeps) {
 }
 
 # ------------------------------------------------------------------ 2. bridge build
-$exe = Join-Path $BridgeDir "whatsapp-bridge.exe"
+$exe = Join-Path $BridgeDir "wa-bridge.exe"
 if ($Rebuild -or -not (Test-Path $exe)) {
-    Step "Building the WhatsApp bridge"
-    Get-Process whatsapp-bridge -ErrorAction SilentlyContinue | Stop-Process -Force
+    Step "Building the bridge"
+    Get-Process $ExeNames -ErrorAction SilentlyContinue | Stop-Process -Force
     Start-Sleep -Seconds 1
     if (Test-Path $exe) {
         $bak = "$exe.bak-" + (Get-Date -Format "yyyyMMdd-HHmmss")
@@ -101,7 +146,7 @@ if ($Rebuild -or -not (Test-Path $exe)) {
     $env:CGO_ENABLED = "1"
     Push-Location $BridgeDir
     try {
-        go build -o whatsapp-bridge.exe .
+        go build -o wa-bridge.exe .
         if ($LASTEXITCODE -ne 0) { throw "go build failed (exit $LASTEXITCODE)" }
     } finally { Pop-Location }
     Ok "built $exe"
@@ -127,6 +172,10 @@ if ($WithTranscription) { $cfg | Add-Member -NotePropertyName transcribe_audio -
 Ok "config: $cfgPath"
 
 Step "Installing skills to $SkillsDir"
+foreach ($old in "block", "connect", "permissions", "scan", "setup", "status", "unblock") {
+    $d = Join-Path $SkillsDir "whatsapp-$old"
+    if (Test-Path (Join-Path $d "SKILL.md")) { Remove-Item $d -Recurse -Force; Ok "removed old /whatsapp-$old (now /wa-$old)" }
+}
 Get-ChildItem (Join-Path $PkgDir "skills") -Directory | ForEach-Object {
     $dest = Join-Path $SkillsDir $_.Name
     if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
@@ -142,14 +191,16 @@ $wacal   = Join-Path $HomeDir "wacal.py"
 
 if (-not $NoAutostart -and $pythonw -and (Test-Path $pythonw)) {
     Step "Adding bridge autostart (Startup folder shortcut)"
-    $lnk = Join-Path ([Environment]::GetFolderPath("Startup")) "WhatsApp Bridge.lnk"
+    $oldLnk = Join-Path ([Environment]::GetFolderPath("Startup")) "WhatsApp Bridge.lnk"
+    if (Test-Path $oldLnk) { Remove-Item $oldLnk -Force }
+    $lnk = Join-Path ([Environment]::GetFolderPath("Startup")) "WA Bridge.lnk"
     $sh = New-Object -ComObject WScript.Shell
     $s = $sh.CreateShortcut($lnk)
     $s.TargetPath = $pythonw
     $s.Arguments = "`"$wacal`" bridge-start"
     $s.WorkingDirectory = $HomeDir
     $s.WindowStyle = 7
-    $s.Description = "Starts the WhatsApp bridge for the Claude calendar skill"
+    $s.Description = "Starts the WA bridge for the Claude calendar skill"
     $s.Save()
     Ok $lnk
 }
@@ -159,7 +210,8 @@ if ($python) { & $python $wacal bridge-start | Out-Host } else { Warn "python no
 
 Write-Host ""
 Write-Host "Installed. In the Claude app (Code tab), start a new session and run:" -ForegroundColor Green
-Write-Host "   /whatsapp-connect      pair your phone (QR) if not already linked"
-Write-Host "   /whatsapp-setup        scan window, group-size limit, schedule, permissions"
-Write-Host "   /whatsapp-scan         scan now and write events to Google Calendar"
+Write-Host "   /wa-connect      pair your phone (QR) if not already linked"
+Write-Host "   /wa-setup        scan window, group-size limit, schedule, permissions"
+Write-Host "   /wa-scan         scan now and write events to Google Calendar"
+if ($needMigrate) { Write-Host "   Upgraded from the old /whatsapp-* commands: run /wa-setup once so the scheduled scan uses the new names." -ForegroundColor Yellow }
 Write-Host "Make sure the Google Calendar connector is enabled in Claude (Settings > Connectors)."

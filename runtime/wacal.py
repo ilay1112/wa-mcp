@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""wacal - helper CLI for the WhatsApp -> Google Calendar Claude skills.
+"""wacal - helper CLI for the WA -> Google Calendar Claude skills.
 
-Stdlib only. Installed to ~/.claude/whatsapp-calendar/wacal.py by install.ps1.
+Stdlib only. Installed to ~/.claude/wa-calendar/wacal.py by install.ps1.
 Every command prints JSON on stdout so the skills can parse it.
 
 Reads the bridge's SQLite stores read-only and talks to the local bridge REST
@@ -50,14 +50,30 @@ try:
 except Exception:
     pass
 
-HOME = Path(os.environ.get("WACAL_HOME", Path.home() / ".claude" / "whatsapp-calendar"))
+def _default_home() -> Path:
+    new = Path.home() / ".claude" / "wa-calendar"
+    old = Path.home() / ".claude" / "whatsapp-calendar"  # name before the rename; install.ps1 migrates it
+    return old if old.exists() and not new.exists() else new
+
+
+HOME = Path(os.environ.get("WACAL_HOME") or _default_home())
 CONFIG_PATH = HOME / "config.json"
 STATE_PATH = HOME / "state.json"
 SCAN_INPUT = HOME / "scan_input.json"
 BRIDGE_LOG = HOME / "bridge.log"
 QR_PNG = HOME / "qr.png"
 QR_HTML = HOME / "qr.html"
-BRIDGE_EXE = "whatsapp-bridge.exe" if os.name == "nt" else "whatsapp-bridge"
+# Current binary name first; the old name keeps installs built before the rename working.
+BRIDGE_EXES = ("wa-bridge.exe", "whatsapp-bridge.exe") if os.name == "nt" else ("wa-bridge", "whatsapp-bridge")
+STARTUP_LNK_NAMES = ("WA Bridge.lnk", "WhatsApp Bridge.lnk")
+
+
+def bridge_exe(cfg) -> Path:
+    d = bridge_dir(cfg)
+    for name in BRIDGE_EXES:
+        if (d / name).exists():
+            return d / name
+    return d / BRIDGE_EXES[0]
 
 DEFAULT_CONFIG = {
     "bridge_dir": "",
@@ -201,30 +217,34 @@ def _maybe_json(b: bytes):
 # ---------------------------------------------------------------- bridge process
 def bridge_pids() -> list[int]:
     if os.name == "nt":
-        try:
-            r = subprocess.run(
-                ["tasklist", "/FI", f"IMAGENAME eq {BRIDGE_EXE}", "/FO", "CSV", "/NH"],
-                capture_output=True, text=True, timeout=15,
-            )
-        except Exception:
-            return []
         pids = []
-        for line in r.stdout.splitlines():
-            parts = [p.strip('"') for p in line.split('","')]
-            if len(parts) > 1 and parts[0].lower() == BRIDGE_EXE.lower():
-                try:
-                    pids.append(int(parts[1]))
-                except ValueError:
-                    pass
+        for name in BRIDGE_EXES:
+            try:
+                r = subprocess.run(
+                    ["tasklist", "/FI", f"IMAGENAME eq {name}", "/FO", "CSV", "/NH"],
+                    capture_output=True, text=True, timeout=15,
+                )
+            except Exception:
+                continue
+            for line in r.stdout.splitlines():
+                parts = [p.strip('"') for p in line.split('","')]
+                if len(parts) > 1 and parts[0].lower() == name.lower():
+                    try:
+                        pids.append(int(parts[1]))
+                    except ValueError:
+                        pass
         return pids
-    r = subprocess.run(["pgrep", "-x", BRIDGE_EXE], capture_output=True, text=True)
-    return [int(x) for x in r.stdout.split()]
+    pids = []
+    for name in BRIDGE_EXES:
+        r = subprocess.run(["pgrep", "-x", name], capture_output=True, text=True)
+        pids += [int(x) for x in r.stdout.split()]
+    return pids
 
 
 def bridge_start(cfg, wait=20) -> dict:
     if bridge_pids():
         return {"started": False, "already_running": True}
-    exe = bridge_dir(cfg) / BRIDGE_EXE
+    exe = bridge_exe(cfg)
     if not exe.exists():
         out({"ok": False, "error": f"bridge binary missing: {exe}. Run install.ps1 to build it."}, 1)
     HOME.mkdir(parents=True, exist_ok=True)
@@ -434,14 +454,14 @@ def cmd_status(args):
     except SystemExit:
         last_msg = "messages.db missing"
     upcoming = [e for e in st["events"].values() if (parse_ts(e.get("start")) or now_local()) >= now_local()]
-    startup = Path(os.environ.get("APPDATA", "")) / "Microsoft/Windows/Start Menu/Programs/Startup/WhatsApp Bridge.lnk"
+    startup_dir = Path(os.environ.get("APPDATA", "")) / "Microsoft/Windows/Start Menu/Programs/Startup"
     out({
         "ok": True,
         "connection": conn,
         "bridge_dir": cfg.get("bridge_dir"),
-        "bridge_binary_present": (bridge_dir(cfg) / BRIDGE_EXE).exists(),
+        "bridge_binary_present": bridge_exe(cfg).exists(),
         "token_present": token(cfg) is not None,
-        "autostart_installed": startup.exists() if os.name == "nt" else None,
+        "autostart_installed": any((startup_dir / n).exists() for n in STARTUP_LNK_NAMES) if os.name == "nt" else None,
         "last_message_in_db": last_msg,
         "last_scan": st["last_scan"],
         "tracked_upcoming_events": len(upcoming),
@@ -472,17 +492,17 @@ def write_qr_html(state: str, png: bytes | None, note: str = ""):
            "qr": "Scan with WhatsApp → Settings → Linked devices → Link a device",
            }.get(state, "Waiting for the bridge…")
     QR_HTML.write_text(f"""<!doctype html><html><head><meta charset="utf-8">{refresh}
-<title>WhatsApp pairing</title><style>body{{font-family:system-ui,sans-serif;display:flex;flex-direction:column;
+<title>WA Calendar pairing</title><style>body{{font-family:system-ui,sans-serif;display:flex;flex-direction:column;
 align-items:center;justify-content:center;min-height:95vh;background:#fff;color:#111}}
 img{{width:320px;height:320px;image-rendering:pixelated;border:12px solid #fff;box-shadow:0 0 0 1px #ddd}}
 p{{color:{color};font-size:18px}} small{{color:#666}}</style></head><body>
-<h2>Link WhatsApp to the Calendar skill</h2>{img}<p>{msg}</p><small>{note} · refreshes automatically</small>
+<h2>Link your phone to WA Calendar</h2>{img}<p>{msg}</p><small>{note} · refreshes automatically</small>
 </body></html>""", encoding="utf-8")
 
 
 FATAL_LOG_PATTERNS = {
     "Client outdated": "WhatsApp rejected the bridge as outdated (405). Update whatsmeow and rebuild: "
-                       "in whatsapp-bridge run `go get go.mau.fi/whatsmeow@latest && go mod tidy`, "
+                       "in wa-bridge run `go get go.mau.fi/whatsmeow@latest && go mod tidy`, "
                        "then install.ps1 -Rebuild -SkipDeps.",
 }
 
@@ -548,7 +568,7 @@ def cmd_connect(args):
             write_qr_html("waiting", None, f"phase: {phase}")
         time.sleep(3)
     out({"ok": False, "connected": False, "last_phase": last_phase, "qr_html": str(QR_HTML),
-         "message": "Not paired before timeout. Run /whatsapp-connect again.",
+         "message": "Not paired before timeout. Run /wa-connect again.",
          "log": str(BRIDGE_LOG)}, 1)
 
 
@@ -780,7 +800,9 @@ def cmd_transcribe(args):
     code, body = api(cfg, "/download", "POST", {"message_id": args.id, "chat_jid": args.chat}, timeout=60)
     if code != 200 or not isinstance(body, dict) or not body.get("success"):
         out({"ok": False, "error": f"download failed: {body}"}, 1)
-    server_dir = bridge_dir(cfg).parent / "whatsapp-mcp-server"
+    server_dir = bridge_dir(cfg).parent / "wa-mcp-server"
+    if not server_dir.exists():
+        server_dir = bridge_dir(cfg).parent / "whatsapp-mcp-server"  # layout before the rename
     uv = shutil.which("uv") or str(Path.home() / ".local/bin/uv.exe")
     snippet = ("import json,sys;from transcribe import transcribe_audio_file as t;"
                "r=t(sys.argv[1], language=(sys.argv[2] or None), model_size=sys.argv[3]);"

@@ -1,12 +1,12 @@
 ---
-name: whatsapp-status
-description: Check whether WhatsApp is connected to the local bridge, plus scan settings, last scan, scheduled-scan state and pending calendar approvals. Use when the user runs /whatsapp-status or asks if WhatsApp is connected / working.
+name: wa-status
+description: Check whether WhatsApp is connected to the local bridge, plus scan settings, last scan, scheduled-scan state and pending calendar approvals. Use when the user runs /wa-status or asks if WhatsApp is connected / working.
 allowed-tools: Bash(python *)
 ---
 
-# /whatsapp-status
+# /wa-status
 
-1. Run `python "$HOME/.claude/whatsapp-calendar/wacal.py" status`.
+1. Run `python "$HOME/.claude/wa-calendar/wacal.py" status`.
 2. If the scheduled task id is set, load `mcp__scheduled-tasks__list_scheduled_tasks` (ToolSearch `select:` it) and find that task for enabled / next run / last run.
 3. Reply with a compact table:
 
@@ -19,11 +19,11 @@ allowed-tools: Bash(python *)
 | Permissions | auto / auto-create / ask |
 | Lookback · group limit | N days · ignore groups > N (0 = none) |
 | Blocked contacts | N |
-| Waiting for approval | N (→ run /whatsapp-scan to review) |
+| Waiting for approval | N (→ run /wa-scan to review) |
 | Tracked upcoming events | N |
 
 Then one line of advice only if something is wrong:
-- bridge not running → `/whatsapp-connect` (it starts the bridge); also if `autostart_installed` is false, mention re-running install.ps1 to start it at login.
-- not linked / `pairing_phase` error or timeout → `/whatsapp-connect`.
+- bridge not running → `/wa-connect` (it starts the bridge); also if `autostart_installed` is false, mention re-running install.ps1 to start it at login.
+- not linked / `pairing_phase` error or timeout → `/wa-connect`.
 - `api_reachable` with a 401 error → token mismatch: restart with `wacal bridge-restart`.
-- setup never completed → `/whatsapp-setup`.
+- setup never completed → `/wa-setup`.

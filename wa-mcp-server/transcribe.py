@@ -70,7 +70,7 @@ def transcribe_audio_file(
     except ImportError as e:
         raise RuntimeError(
             "faster-whisper is not installed. Run 'uv sync' in the "
-            "whatsapp-mcp-server directory to install transcription support."
+            "wa-mcp-server directory to install transcription support."
         ) from e
 
     # vad_filter trims silence/noise, which noticeably improves accuracy on

@@ -1,13 +1,13 @@
 ---
-name: whatsapp-block
-description: Exclude a WhatsApp contact or group (by name or phone number) from calendar scans. Use when the user runs /whatsapp-block <name|number> or asks to ignore/stop scanning someone.
+name: wa-block
+description: Exclude a WhatsApp contact or group (by name or phone number) from calendar scans. Use when the user runs /wa-block <name|number> or asks to ignore/stop scanning someone.
 argument-hint: "<name or phone number>"
 allowed-tools: Bash(python *)
 ---
 
-# /whatsapp-block
+# /wa-block
 
-Helper: `python "$HOME/.claude/whatsapp-calendar/wacal.py"` (= `wacal`). Target: `$ARGUMENTS`
+Helper: `python "$HOME/.claude/wa-calendar/wacal.py"` (= `wacal`). Target: `$ARGUMENTS`
 
 - No argument → run `wacal blocklist`, show it, and ask who to block.
 - Otherwise run `wacal block "<argument>"` (quote it; Hebrew names are fine; numbers may be local `050-1234567` or international `+972…`).

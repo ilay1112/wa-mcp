@@ -1334,7 +1334,7 @@ wheels = [
 ]
 
 [[package]]
-name = "whatsapp-mcp-server"
+name = "wa-mcp-server"
 version = "0.4.1"
 source = { virtual = "." }
 dependencies = [

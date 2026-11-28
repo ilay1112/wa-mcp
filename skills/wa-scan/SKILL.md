@@ -1,14 +1,14 @@
 ---
-name: whatsapp-scan
-description: Scan recent WhatsApp chats for appointments, meetings and social plans and write them to Google Calendar (creates new events, updates events whose time changed). Use when the user runs /whatsapp-scan, asks to "scan WhatsApp", "check my chats for events", or when a scheduled WhatsApp calendar scan runs.
+name: wa-scan
+description: Scan recent WhatsApp chats for appointments, meetings and social plans and write them to Google Calendar (creates new events, updates events whose time changed). Use when the user runs /wa-scan, asks to "scan WhatsApp", "check my chats for events", or when a scheduled WA Calendar scan runs.
 argument-hint: "[--scheduled] [--full] [--hours N]"
 allowed-tools: Bash(python *), Read, Write
 ---
 
-# /whatsapp-scan — WhatsApp → Google Calendar
+# /wa-scan — WA → Google Calendar
 
-Helper CLI (prints JSON): `python "$HOME/.claude/whatsapp-calendar/wacal.py" <command>` — called `wacal` below.
-Scratch files go in `$HOME/.claude/whatsapp-calendar/tmp/`.
+Helper CLI (prints JSON): `python "$HOME/.claude/wa-calendar/wacal.py" <command>` — called `wacal` below.
+Scratch files go in `$HOME/.claude/wa-calendar/tmp/`.
 
 Arguments: `$ARGUMENTS`
 - `--scheduled` → **unattended run** (started by a scheduled task). Never ask the user anything; anything that needs approval is queued with `wacal pending-add` instead.
@@ -26,8 +26,8 @@ Arguments: `$ARGUMENTS`
 ### 1. Check the connection
 Run `wacal status`.
 - If `connection.connected` is false: run `wacal bridge-start`, wait ~10 s, run `wacal status` again.
-- Still not connected → scan anyway (the local DB still has everything received up to the disconnect) but say so in the report: "WhatsApp is disconnected since <last_message_in_db> — run /whatsapp-connect". In `--scheduled` mode, make this the first line of the report.
-- If `settings.setup_complete` is false and not scheduled, mention `/whatsapp-setup` once (then continue with defaults).
+- Still not connected → scan anyway (the local DB still has everything received up to the disconnect) but say so in the report: "WhatsApp is disconnected since <last_message_in_db> — run /wa-connect". In `--scheduled` mode, make this the first line of the report.
+- If `settings.setup_complete` is false and not scheduled, mention `/wa-setup` once (then continue with defaults).
 
 ### 2. Resolve pending approvals (interactive runs only)
 If `pending_approvals > 0` and not `--scheduled`: `wacal pending-list`, then ask the user with AskUserQuestion (multiSelect, up to 4 per question, label = short title + date/time, description = action + chat + quote). Apply the approved ones exactly like step 6, then `wacal pending-remove --id <id> ...` for every proposal answered (approved or rejected). Proposals whose event start is already in the past: drop them without asking.
@@ -77,6 +77,6 @@ Run `wacal scan-done` (only after step 6 finished — if writes failed half-way,
 
 Report concisely:
 - Created / updated events: title — date time — chat (with the calendar link if the tool returned one).
-- Queued for approval (scheduled runs): count + titles, and "run /whatsapp-scan to review".
+- Queued for approval (scheduled runs): count + titles, and "run /wa-scan to review".
 - Skipped duplicates / ambiguous plans worth a human look (one line each, with the quote).
 - Connection warning if any. Do not list every chat scanned.

@@ -1,10 +1,12 @@
-# WhatsApp session + message store (personal data - never commit)
+# Session + message store (personal data - never commit)
+wa-bridge/store/
 whatsapp-bridge/store/
 *.db
 
 # Build output
 *.exe
 *.exe.bak-*
+wa-bridge/wa-bridge
 whatsapp-bridge/whatsapp-bridge
 
 # Python

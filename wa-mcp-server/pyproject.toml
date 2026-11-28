@@ -1,5 +1,5 @@
 [project]
-name = "whatsapp-mcp-server"
+name = "wa-mcp-server"
 version = "0.4.1"
 description = "WhatsApp integration for Claude via Model Context Protocol (MCP)"
 requires-python = ">=3.11"

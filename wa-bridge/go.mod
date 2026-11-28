@@ -1,4 +1,4 @@
-module whatsapp-client
+module wa-client
 
 go 1.26.0
 

@@ -1,12 +1,12 @@
 # Third-party notices
 
-This repo's own source code is under the MIT License (see [LICENSE](LICENSE)). It depends on third-party software under the licenses below. Licenses were read from each package's own license file or package metadata, at the versions pinned in `whatsapp-bridge/go.sum` and `whatsapp-mcp-server/uv.lock`.
+This repo's own source code is under the MIT License (see [LICENSE](LICENSE)). It depends on third-party software under the licenses below. Licenses were read from each package's own license file or package metadata, at the versions pinned in `wa-bridge/go.sum` and `wa-mcp-server/uv.lock`.
 
 Nothing listed here is included in this repo. The installer downloads it on the user's machine (Go modules, Python packages) or installs it with winget (Go, MSYS2 gcc, Python, uv, FFmpeg).
 
 ## The built bridge binary is GPL-3.0
 
-`whatsapp-bridge` uses [whatsmeow](https://github.com/tulir/whatsmeow) (MPL-2.0). whatsmeow uses [go.mau.fi/libsignal](https://github.com/tulir/libsignal) (GPL-3.0). The bridge's own `.go` files in this repo are MIT. MIT is GPL-compatible, but the compiled `whatsapp-bridge` executable is a combined work under the **GNU GPL v3**.
+`wa-bridge` uses [whatsmeow](https://github.com/tulir/whatsmeow) (MPL-2.0). whatsmeow uses [go.mau.fi/libsignal](https://github.com/tulir/libsignal) (GPL-3.0). The bridge's own `.go` files in this repo are MIT. MIT is GPL-compatible, but the compiled `wa-bridge` executable is a combined work under the **GNU GPL v3**.
 
 Anyone who distributes a built bridge binary, paid or free, must:
 - provide the complete corresponding source code (this repo plus the pinned modules);
@@ -16,7 +16,7 @@ The full license texts are in [licenses/GPL-3.0.txt](licenses/GPL-3.0.txt) and [
 
 `runtime/wacal.py`, `skills/`, `install.ps1` and `uninstall.ps1` are separate programs. They talk to the bridge only over its local HTTP API and the SQLite files it writes, and do not link to it.
 
-## Go modules compiled into `whatsapp-bridge`
+## Go modules compiled into `wa-bridge`
 
 | Module | Version | License |
 |---|---|---|
@@ -38,7 +38,7 @@ The full license texts are in [licenses/GPL-3.0.txt](licenses/GPL-3.0.txt) and [
 | google.golang.org/protobuf | v1.36.12 | BSD-3-Clause |
 | rsc.io/qr | v0.2.0 | BSD-3-Clause |
 
-## Python packages (`whatsapp-mcp-server`, optional voice-note transcription)
+## Python packages (`wa-mcp-server`, optional voice-note transcription)
 
 These are downloaded from PyPI by `uv sync` only when you install with `-WithTranscription`.
 

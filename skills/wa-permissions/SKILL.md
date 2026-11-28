@@ -1,13 +1,13 @@
 ---
-name: whatsapp-permissions
-description: Choose how the WhatsApp calendar scanner may write to Google Calendar - fully automatic, ask before everything, or create automatically but ask before editing. Use when the user runs /whatsapp-permissions or asks to change calendar write permissions for WhatsApp scans.
+name: wa-permissions
+description: Choose how the WA Calendar scanner may write to Google Calendar - fully automatic, ask before everything, or create automatically but ask before editing. Use when the user runs /wa-permissions or asks to change calendar write permissions for WA Calendar scans.
 argument-hint: "[auto | ask | auto-create]"
 allowed-tools: Bash(python *)
 ---
 
-# /whatsapp-permissions
+# /wa-permissions
 
-Helper: `python "$HOME/.claude/whatsapp-calendar/wacal.py"` (= `wacal`). Argument: `$ARGUMENTS`
+Helper: `python "$HOME/.claude/wa-calendar/wacal.py"` (= `wacal`). Argument: `$ARGUMENTS`
 
 The three modes:
 
@@ -23,6 +23,6 @@ The three modes:
    - "Ask before writing or editing" — every new event and every change needs your OK
    - "Write automatically, ask before editing" — new events go straight in; time changes wait for your OK
 2. `wacal config --set permission_mode=<mode>`.
-3. Confirm in one line, and explain what "ask" means for scheduled scans: unattended runs can't ask, so those items are **queued** and shown for approval the next time you run `/whatsapp-scan` (or `/whatsapp-status` shows how many are waiting).
+3. Confirm in one line, and explain what "ask" means for scheduled scans: unattended runs can't ask, so those items are **queued** and shown for approval the next time you run `/wa-scan` (or `/wa-status` shows how many are waiting).
 
 The scanner never deletes calendar events and never edits events it didn't create, in any mode.

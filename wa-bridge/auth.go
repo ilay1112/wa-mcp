@@ -102,7 +102,7 @@ func printTokenBanner(token string, port int) {
 	fmt.Println("  The MCP server must send this token on every request:")
 	fmt.Println("    Authorization: Bearer <token>")
 	fmt.Println()
-	fmt.Println("  Configure the whatsapp-mcp-server with one of:")
+	fmt.Println("  Configure the wa-mcp-server with one of:")
 	fmt.Println("    export WHATSAPP_BRIDGE_TOKEN=<token>")
 	fmt.Printf("    (or let it read %s automatically)\n", tokenFilePath)
 	fmt.Println("════════════════════════════════════════════════════════════════════")
@@ -121,7 +121,7 @@ func withAuth(token string, allowedHosts map[string]struct{}, h http.HandlerFunc
 			return
 		}
 		if !checkBearerToken(r.Header.Get("Authorization"), token) {
-			w.Header().Set("WWW-Authenticate", `Bearer realm="whatsapp-bridge"`)
+			w.Header().Set("WWW-Authenticate", `Bearer realm="wa-bridge"`)
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
